@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>EcoBish</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0A0E11;
+    --panel: #12171C;
+    --panel-2: #171D23;
+    --border: #232B32;
+    --neon: #2ED573;
+    --neon-dim: #1B8E4E;
+    --gold: #F3B94E;
+    --red: #EF5B5B;
+    --ink: #EDF2F0;
+    --sub: #7C8A85;
+  }
+  html,body{ background: var(--bg); font-family:'Space Grotesk', sans-serif; color: var(--ink); }
+  .font-display{ font-family:'Manrope', sans-serif; }
+  .safe-top{ padding-top: env(safe-area-inset-top); }
+  .safe-bottom{ padding-bottom: calc(env(safe-area-inset-bottom) + 0.25rem); }
+  .card{ background: var(--panel); border: 1px solid var(--border); border-radius: 20px; }
+  .card-glow{ box-shadow: 0 0 0 1px var(--border), 0 20px 40px -20px rgba(46,213,115,0.15); }
+  .pill{ border-radius: 999px; }
+  .btn-neon{ background: linear-gradient(180deg, #34E37F, #1FAE5C); color:#052912; box-shadow: 0 8px 20px -6px rgba(46,213,115,0.55); }
+  .btn-neon:active{ transform: scale(0.98); }
+  .btn-neon:disabled{ opacity:0.45; box-shadow:none; }
+  .btn-red{ background: linear-gradient(180deg, #F27575, #D9453F); color:#2B0705; box-shadow: 0 8px 20px -6px rgba(239,91,91,0.5); }
+  .btn-ghost{ background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); }
+  .tab-active{ color: var(--neon); }
+  .tab-inactive{ color: var(--sub); }
+  .nav-pill-active{ background: rgba(46,213,115,0.12); }
+  .glow-text{ text-shadow: 0 0 24px rgba(46,213,115,0.35); }
+  .gold-text{ color: var(--gold); }
+  .fade-in{ animation: fadeIn 0.25s ease both; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+  ::-webkit-scrollbar{ display:none; }
+  input, select{ background: var(--panel-2); border: 1px solid var(--border); color: var(--ink); }
+  input::placeholder{ color: var(--sub); }
+  select option{ background: var(--panel-2); color: var(--ink); }
+  .ring-track{ stroke: var(--panel-2); }
+  .ring-progress{ stroke: var(--neon); filter: drop-shadow(0 0 6px rgba(46,213,115,0.6)); transition: stroke-dashoffset 0.6s ease; }
+</style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-md mx-auto min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="safe-top px-5 pt-4 pb-2 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full flex items-center justify-center" style="background: rgba(46,213,115,0.12); border:1px solid var(--border)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 20C4 12 9 4 20 4C20 12 16 20 4 20Z" stroke="#2ED573" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 20C8 16 12 12 20 4" stroke="#2ED573" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </div>
+      <span class="font-display text-lg font-extrabold tracking-tight">EcoBish</span>
+    </div>
+    <div id="header-rank" class="text-xs font-semibold px-3 py-1.5 pill" style="background: rgba(243,185,78,0.12); color: var(--gold); border:1px solid rgba(243,185,78,0.25)">—</div>
+  </header>
+
+  <!-- Screens -->
+  <main class="flex-1 overflow-y-auto px-5 pb-28">
+
+    <!-- 1. DASHBOARD -->
+    <section id="screen-dashboard" class="fade-in space-y-3 pt-2">
+      <div class="card card-glow p-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-xs" style="color:var(--sub)">Баланс баллов</p>
+            <p id="dash-points" class="font-display text-5xl font-extrabold glow-text mt-1">0</p>
+          </div>
+          <div class="relative w-20 h-20 shrink-0">
+            <svg width="80" height="80" viewBox="0 0 96 96" class="-rotate-90">
+              <circle cx="48" cy="48" r="42" fill="none" stroke-width="8" class="ring-track"/>
+              <circle id="kg-ring" cx="48" cy="48" r="42" fill="none" stroke-width="8" stroke-linecap="round"
+                class="ring-progress" stroke-dasharray="264" stroke-dashoffset="264"/>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="dash-kg" class="font-display text-sm font-bold">0</span>
+              <span class="text-[9px]" style="color:var(--sub)">кг</span>
+            </div>
+          </div>
+        </div>
+        <p id="dash-name" class="text-sm mt-4" style="color:var(--sub)">Привет, —</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="showScreen('report')" class="btn-neon pill py-4 font-display font-bold text-sm">Сдать отходы</button>
+        <button onclick="showScreen('shop')" class="btn-ghost pill py-4 font-display font-bold text-sm">Магазин</button>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between">
+          <p class="text-xs" style="color:var(--sub)">Текущий ранг</p>
+          <p id="dash-rank" class="text-sm font-bold gold-text">Новичок</p>
+        </div>
+        <div class="mt-3 h-2 pill overflow-hidden" style="background: var(--panel-2)">
+          <div id="rank-bar" class="h-full pill" style="width:0%; background: linear-gradient(90deg, var(--neon-dim), var(--neon));"></div>
+        </div>
+        <p id="rank-hint" class="text-[11px] mt-2" style="color:var(--sub)">Сдавайте вторсырьё, чтобы расти в ранге</p>
+      </div>
+    </section>
+
+    <!-- 2. REPORT -->
+    <section id="screen-report" class="fade-in hidden space-y-4 pt-2">
+      <h1 class="font-display text-2xl font-extrabold">Сдать отходы</h1>
+      <p class="text-sm" style="color:var(--sub)">Укажите точку сдачи и приложите фото — после проверки модератором вы получите баллы.</p>
+
+      <div class="card p-5 space-y-4">
+        <div>
+          <label class="text-xs" style="color:var(--sub)">Локация в Бишкеке</label>
+          <select id="report-location" class="w-full mt-1 rounded-xl px-3 py-3 text-sm outline-none">
+            <option value="">Выберите локацию</option>
+            <option>Первомайский район</option>
+            <option>Свердловский район</option>
+            <option>Октябрьский район</option>
+            <option>Ленинский район</option>
+            <option>Джал</option>
+            <option>Восток-5</option>
+            <option>Аламедин</option>
+            <option>Парк Ала-Тоо</option>
+            <option>ТРЦ Bishkek Park</option>
+            <option>Политех</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs" style="color:var(--sub)">Ссылка на фото</label>
+          <input id="report-photo" type="text" placeholder="https://..." class="w-full mt-1 rounded-xl px-3 py-3 text-sm outline-none" />
+        </div>
+        <p id="report-error" class="text-xs hidden" style="color:var(--red)"></p>
+        <button id="report-submit" onclick="submitReport()" class="btn-neon w-full pill py-3.5 font-display font-bold flex items-center justify-center gap-2">
+          <span id="report-submit-label">Отправить отчёт</span>
+          <svg id="report-spinner" class="hidden animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" opacity="0.25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. SHOP -->
+    <section id="screen-shop" class="fade-in hidden space-y-4 pt-2">
+      <h1 class="font-display text-2xl font-extrabold">Магазин наград</h1>
+      <p class="text-sm" style="color:var(--sub)">Обменивайте баллы на бонусы от партнёров EcoBish.</p>
+      <div id="shop-list" class="space-y-3"></div>
+    </section>
+
+    <!-- 4. LEADERBOARD -->
+    <section id="screen-leaderboard" class="fade-in hidden space-y-4 pt-2">
+      <h1 class="font-display text-2xl font-extrabold">Рейтинг</h1>
+      <p class="text-sm" style="color:var(--sub)">Топ-10 участников по количеству баллов.</p>
+      <div id="leaderboard-list" class="card divide-y" style="border-color:var(--border)"></div>
+    </section>
+
+    <!-- 5. ADMIN -->
+    <section id="screen-admin" class="fade-in hidden space-y-4 pt-2">
+      <h1 class="font-display text-2xl font-extrabold">Модерация</h1>
+      <p class="text-sm" style="color:var(--sub)">Отчёты, ожидающие проверки.</p>
+      <div id="admin-list" class="space-y-3"></div>
+      <p id="admin-empty" class="text-sm hidden" style="color:var(--sub)">Нет отчётов на проверке.</p>
+    </section>
+
+  </main>
+
+  <!-- Bottom nav -->
+  <nav class="safe-bottom fixed bottom-0 left-0 right-0">
+    <div class="max-w-md mx-auto px-3 pb-2">
+      <div class="flex justify-around items-center rounded-3xl px-1 py-2" style="background: rgba(18,23,28,0.92); backdrop-filter: blur(10px); border:1px solid var(--border)">
+        <button data-tab="dashboard" onclick="showScreen('dashboard')" class="nav-btn tab-active flex flex-col items-center gap-1 px-3 py-2 rounded-2xl">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/></svg>
+          <span class="text-[10px] font-medium">Главная</span>
+        </button>
+        <button data-tab="report" onclick="showScreen('report')" class="nav-btn tab-inactive flex flex-col items-center gap-1 px-3 py-2 rounded-2xl">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="text-[10px] font-medium">Сдать</span>
+        </button>
+        <button data-tab="shop" onclick="showScreen('shop')" class="nav-btn tab-inactive flex flex-col items-center gap-1 px-3 py-2 rounded-2xl">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18l-1.5 11a2 2 0 0 1-2 1.7H6.5a2 2 0 0 1-2-1.7L3 7z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/></svg>
+          <span class="text-[10px] font-medium">Магазин</span>
+        </button>
+        <button data-tab="leaderboard" onclick="showScreen('leaderboard')" class="nav-btn tab-inactive flex flex-col items-center gap-1 px-3 py-2 rounded-2xl">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21V10M14 21V3M20 21v-7M4 21h16" stroke-linecap="round"/></svg>
+          <span class="text-[10px] font-medium">Рейтинг</span>
+        </button>
+        <button id="admin-tab-btn" data-tab="admin" onclick="showScreen('admin')" class="nav-btn tab-inactive hidden flex-col items-center gap-1 px-3 py-2 rounded-2xl" style="display:none">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l7 4v6c0 5-3.4 8.4-7 10-3.6-1.6-7-5-7-10V6l7-4z"/></svg>
+          <span class="text-[10px] font-medium">Админ</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+</div>
+
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+// Fallback demo user for testing outside Telegram
+const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user : { id: 123456789, first_name: "Demo" };
+
+const API_BASE = "https://ecobish-backend-production.up.railway.app"; // your Railway backend URL
+
+let state = { user: null, rewards: [] };
+
+async function api(path, options = {}) {
+  const res = await fetch(API_BASE + path, {
+    headers: { "Content-Type": "application/json" },
+    ...options,
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.detail || `Ошибка ${res.status}`);
+  }
+  return res.json();
+}
+
+const RANK_THRESHOLDS = [
+  { min: 0, name: "Новичок" },
+  { min: 100, name: "Эко-волонтёр" },
+  { min: 300, name: "Хранитель природы" },
+  { min: 700, name: "Эко-герой" },
+  { min: 1500, name: "Легенда Бишкека" },
+];
+
+function nextRankInfo(points) {
+  for (let i = 0; i < RANK_THRESHOLDS.length; i++) {
+    if (points < RANK_THRESHOLDS[i].min) {
+      const prevMin = RANK_THRESHOLDS[i - 1].min;
+      const pct = Math.round(((points - prevMin) / (RANK_THRESHOLDS[i].min - prevMin)) * 100);
+      return { pct, hint: `${RANK_THRESHOLDS[i].min - points} баллов до «${RANK_THRESHOLDS[i].name}»` };
+    }
+  }
+  return { pct: 100, hint: "Вы достигли максимального ранга!" };
+}
+
+function renderDashboard() {
+  const u = state.user;
+  if (!u) return;
+  document.getElementById("dash-name").textContent = `Привет, ${u.name}`;
+  document.getElementById("dash-points").textContent = u.points;
+  document.getElementById("dash-kg").textContent = u.total_kg.toFixed(1);
+  document.getElementById("dash-rank").textContent = u.rank;
+  document.getElementById("header-rank").textContent = u.rank;
+
+  const circumference = 264;
+  const capKg = 50; // ring fills fully at 50kg for visual purposes
+  const pct = Math.min(u.total_kg / capKg, 1);
+  document.getElementById("kg-ring").style.strokeDashoffset = circumference * (1 - pct);
+
+  const { pct: rankPct, hint } = nextRankInfo(u.points);
+  document.getElementById("rank-bar").style.width = rankPct + "%";
+  document.getElementById("rank-hint").textContent = hint;
+
+  const adminBtn = document.getElementById("admin-tab-btn");
+  adminBtn.style.display = u.is_admin ? "flex" : "none";
+}
+
+function renderShop() {
+  const list = document.getElementById("shop-list");
+  list.innerHTML = "";
+  state.rewards.forEach(r => {
+    const div = document.createElement("div");
+    div.className = "card p-4 flex items-center justify-between gap-3";
+    div.innerHTML = `
+      <div class="min-w-0">
+        <p class="font-medium text-sm truncate">${escapeHtml(r.title)}</p>
+        <p class="text-xs mt-0.5" style="color:var(--gold)">${r.cost_points} баллов</p>
+      </div>
+      <button class="shrink-0 pill px-4 py-2 text-xs font-display font-bold btn-neon" onclick="buyReward(${r.id})">Обменять</button>
+    `;
+    list.appendChild(div);
+  });
+}
+
+async function buyReward(rewardId) {
+  try {
+    const res = await api("/api/shop/buy", {
+      method: "POST",
+      body: JSON.stringify({ user_id: tgUser.id, reward_id: rewardId }),
+    });
+    alert(`Успех! Ваш промокод: ${res.promo_code}`);
+    await loadUser();
+  } catch (e) {
+    alert(e.message || "Не удалось обменять баллы");
+  }
+}
+
+function renderLeaderboard(rows) {
+  const list = document.getElementById("leaderboard-list");
+  list.innerHTML = "";
+  rows.forEach((u, i) => {
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-3 px-4 py-3";
+    const medalColor = i === 0 ? "var(--gold)" : i === 1 ? "#9AA5A1" : i === 2 ? "#C77B4E" : "#3A4148";
+    row.innerHTML = `
+      <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:${medalColor}; color:#0A0E11">${i + 1}</div>
+      <div class="flex-1 min-w-0">
+        <p class="text-sm font-semibold truncate">${escapeHtml(u.name)}</p>
+        <p class="text-[11px]" style="color:var(--sub)">${u.rank}</p>
+      </div>
+      <p class="text-sm font-bold gold-text">${u.points}</p>
+    `;
+    list.appendChild(row);
+  });
+}
+
+async function renderAdmin() {
+  try {
+    const reports = await api(`/api/admin/reports?admin_id=${tgUser.id}`);
+    const list = document.getElementById("admin-list");
+    const empty = document.getElementById("admin-empty");
+    list.innerHTML = "";
+    empty.classList.toggle("hidden", reports.length !== 0);
+    reports.forEach(r => {
+      const card = document.createElement("div");
+      card.className = "card overflow-hidden";
+      card.innerHTML = `
+        <img src="${escapeHtml(r.photo_url)}" alt="report photo" class="w-full h-40 object-cover" style="background:var(--panel-2)" onerror="this.style.display='none'"/>
+        <div class="p-4 space-y-2">
+          <p class="text-sm font-semibold">${escapeHtml(r.user_name)}</p>
+          <p class="text-xs" style="color:var(--sub)">${escapeHtml(r.location)}</p>
+          <div class="flex gap-2 pt-1">
+            <button class="flex-1 pill py-2 text-xs font-display font-bold btn-neon" onclick="moderate(${r.id}, 'approve')">Одобрить</button>
+            <button class="flex-1 pill py-2 text-xs font-display font-bold btn-red" onclick="moderate(${r.id}, 'reject')">Отклонить</button>
+          </div>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  } catch (e) {
+    alert(e.message || "Не удалось загрузить отчёты");
+  }
+}
+
+async function moderate(reportId, action) {
+  try {
+    await api("/api/admin/moderate", {
+      method: "POST",
+      body: JSON.stringify({ admin_id: tgUser.id, report_id: reportId, action }),
+    });
+    await renderAdmin();
+  } catch (e) {
+    alert(e.message || "Не удалось выполнить действие");
+  }
+}
+
+async function submitReport() {
+  const location = document.getElementById("report-location").value;
+  const photo = document.getElementById("report-photo").value.trim();
+  const errorEl = document.getElementById("report-error");
+  errorEl.classList.add("hidden");
+
+  if (!location || !photo) {
+    errorEl.textContent = "Заполните оба поля перед отправкой.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+
+  const btn = document.getElementById("report-submit");
+  const label = document.getElementById("report-submit-label");
+  const spinner = document.getElementById("report-spinner");
+  btn.disabled = true;
+  label.textContent = "Отправка...";
+  spinner.classList.remove("hidden");
+
+  try {
+    await api("/api/reports", {
+      method: "POST",
+      body: JSON.stringify({ user_id: tgUser.id, location, photo_url: photo }),
+    });
+    document.getElementById("report-location").value = "";
+    document.getElementById("report-photo").value = "";
+    alert("Отчёт отправлен на модерацию!");
+    showScreen("dashboard");
+  } catch (e) {
+    errorEl.textContent = e.message || "Не удалось отправить отчёт.";
+    errorEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    label.textContent = "Отправить отчёт";
+    spinner.classList.add("hidden");
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement("div");
+  div.textContent = str ?? "";
+  return div.innerHTML;
+}
+
+function showScreen(name) {
+  ["dashboard", "report", "shop", "leaderboard", "admin"].forEach(s => {
+    document.getElementById(`screen-${s}`).classList.toggle("hidden", s !== name);
+  });
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    const active = btn.dataset.tab === name;
+    btn.classList.toggle("tab-active", active);
+    btn.classList.toggle("tab-inactive", !active);
+    btn.classList.toggle("nav-pill-active", active);
+  });
+  if (name === "shop") renderShop();
+  if (name === "leaderboard") loadLeaderboard();
+  if (name === "admin") renderAdmin();
+}
+
+async function loadUser() {
+  state.user = await api(`/api/user/${tgUser.id}?name=${encodeURIComponent(tgUser.first_name || "User")}`);
+  renderDashboard();
+}
+
+async function loadLeaderboard() {
+  const rows = await api("/api/leaderboard");
+  renderLeaderboard(rows);
+}
+
+async function init() {
+  try {
+    await loadUser();
+    state.rewards = await api("/api/rewards");
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
