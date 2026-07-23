@@ -129,6 +129,10 @@
           </select>
         </div>
         <div>
+          <label class="text-xs" style="color:var(--sub)">Количество бутылок</label>
+          <input id="report-bottle-count" type="number" min="1" max="500" value="1" class="w-full mt-1 rounded-xl px-3 py-3 text-sm outline-none" />
+        </div>
+        <div>
           <label class="text-xs" style="color:var(--sub)">Фото отходов</label>
           <input id="report-photo-file" type="file" accept="image/*" capture="environment" class="hidden" onchange="onPhotoSelected(event)" />
           <label for="report-photo-file" id="report-photo-label" class="w-full mt-1 rounded-xl px-3 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer" style="background: var(--panel-2); border: 1px dashed var(--border); color: var(--sub)">
@@ -159,7 +163,15 @@
       <div id="leaderboard-list" class="card divide-y" style="border-color:var(--border)"></div>
     </section>
 
-    <!-- 5. ADMIN -->
+    <!-- 5. MY REPORTS -->
+    <section id="screen-myreports" class="fade-in hidden space-y-4 pt-2">
+      <h1 class="font-display text-2xl font-extrabold">Мои отчёты</h1>
+      <p class="text-sm" style="color:var(--sub)">Статус твоих сданных отчётов.</p>
+      <div id="myreports-list" class="space-y-3"></div>
+      <p id="myreports-empty" class="text-sm hidden" style="color:var(--sub)">Ты пока не отправлял отчётов.</p>
+    </section>
+
+    <!-- 6. ADMIN -->
     <section id="screen-admin" class="fade-in hidden space-y-4 pt-2">
       <h1 class="font-display text-2xl font-extrabold">Модерация</h1>
       <p class="text-sm" style="color:var(--sub)">Отчёты, ожидающие проверки.</p>
@@ -188,6 +200,10 @@
         <button data-tab="leaderboard" onclick="showScreen('leaderboard')" class="nav-btn tab-inactive flex flex-col items-center gap-1 px-3 py-2 rounded-2xl">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21V10M14 21V3M20 21v-7M4 21h16" stroke-linecap="round"/></svg>
           <span class="text-[10px] font-medium">Рейтинг</span>
+        </button>
+        <button data-tab="myreports" onclick="showScreen('myreports')" class="nav-btn tab-inactive flex flex-col items-center gap-1 px-3 py-2 rounded-2xl">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h8l4 4v14H7z"/><path d="M9 11h6M9 15h6"/></svg>
+          <span class="text-[10px] font-medium">Мои</span>
         </button>
         <button id="admin-tab-btn" data-tab="admin" onclick="showScreen('admin')" class="nav-btn tab-inactive hidden flex-col items-center gap-1 px-3 py-2 rounded-2xl" style="display:none">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l7 4v6c0 5-3.4 8.4-7 10-3.6-1.6-7-5-7-10V6l7-4z"/></svg>
@@ -344,6 +360,38 @@ function renderLeaderboard(rows) {
   });
 }
 
+const STATUS_LABELS = {
+  pending: { text: "На проверке", bg: "rgba(243,185,78,0.14)", color: "var(--gold)" },
+  approved: { text: "Одобрено", bg: "rgba(46,213,115,0.14)", color: "var(--neon)" },
+  rejected: { text: "Отказано", bg: "rgba(239,91,91,0.14)", color: "var(--red)" },
+};
+
+async function renderMyReports() {
+  try {
+    const reports = await api(`/api/reports/${tgUser.id}`);
+    const list = document.getElementById("myreports-list");
+    const empty = document.getElementById("myreports-empty");
+    list.innerHTML = "";
+    empty.classList.toggle("hidden", reports.length !== 0);
+    reports.forEach(r => {
+      const badge = STATUS_LABELS[r.status] || STATUS_LABELS.pending;
+      const date = new Date(r.created_at).toLocaleDateString("ru-RU", { day: "2-digit", month: "short" });
+      const div = document.createElement("div");
+      div.className = "card p-4 flex items-center justify-between gap-3";
+      div.innerHTML = `
+        <div class="min-w-0">
+          <p class="text-sm font-semibold truncate">${escapeHtml(r.location)}</p>
+          <p class="text-xs mt-0.5" style="color:var(--sub)">${r.bottle_count} шт. · ${date}</p>
+        </div>
+        <span class="shrink-0 text-xs font-semibold px-3 py-1.5 pill" style="background:${badge.bg}; color:${badge.color}">${badge.text}</span>
+      `;
+      list.appendChild(div);
+    });
+  } catch (e) {
+    alert(e.message || "Не удалось загрузить отчёты");
+  }
+}
+
 async function renderAdmin() {
   try {
     const reports = await api(`/api/admin/reports?admin_id=${tgUser.id}`);
@@ -358,7 +406,7 @@ async function renderAdmin() {
         <img src="${escapeHtml(r.photo_url)}" alt="report photo" class="w-full h-40 object-cover" style="background:var(--panel-2)" onerror="this.style.display='none'"/>
         <div class="p-4 space-y-2">
           <p class="text-sm font-semibold">${escapeHtml(r.user_name)}</p>
-          <p class="text-xs" style="color:var(--sub)">${escapeHtml(r.location)}</p>
+          <p class="text-xs" style="color:var(--sub)">${escapeHtml(r.location)} · ${r.bottle_count} шт.</p>
           <div class="flex gap-2 pt-1">
             <button class="flex-1 pill py-2 text-xs font-display font-bold btn-neon" onclick="moderate(${r.id}, 'approve')">Одобрить</button>
             <button class="flex-1 pill py-2 text-xs font-display font-bold btn-red" onclick="moderate(${r.id}, 'reject')">Отклонить</button>
@@ -386,12 +434,18 @@ async function moderate(reportId, action) {
 
 async function submitReport() {
   const location = document.getElementById("report-location").value;
+  const bottleCount = parseInt(document.getElementById("report-bottle-count").value, 10);
   const photo = reportPhotoDataUrl;
   const errorEl = document.getElementById("report-error");
   errorEl.classList.add("hidden");
 
   if (!location || !photo) {
     errorEl.textContent = "Выберите локацию и прикрепите фото перед отправкой.";
+    errorEl.classList.remove("hidden");
+    return;
+  }
+  if (!bottleCount || bottleCount < 1) {
+    errorEl.textContent = "Укажите количество бутылок (минимум 1).";
     errorEl.classList.remove("hidden");
     return;
   }
@@ -406,9 +460,10 @@ async function submitReport() {
   try {
     await api("/api/reports", {
       method: "POST",
-      body: JSON.stringify({ user_id: tgUser.id, location, photo_url: photo }),
+      body: JSON.stringify({ user_id: tgUser.id, location, photo_url: photo, bottle_count: bottleCount }),
     });
     document.getElementById("report-location").value = "";
+    document.getElementById("report-bottle-count").value = "1";
     document.getElementById("report-photo-file").value = "";
     document.getElementById("report-photo-preview").classList.add("hidden");
     document.getElementById("report-photo-label-text").textContent = "Выбрать фото из галереи";
@@ -432,7 +487,7 @@ function escapeHtml(str) {
 }
 
 function showScreen(name) {
-  ["dashboard", "report", "shop", "leaderboard", "admin"].forEach(s => {
+  ["dashboard", "report", "shop", "leaderboard", "myreports", "admin"].forEach(s => {
     document.getElementById(`screen-${s}`).classList.toggle("hidden", s !== name);
   });
   document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -443,11 +498,14 @@ function showScreen(name) {
   });
   if (name === "shop") renderShop();
   if (name === "leaderboard") loadLeaderboard();
+  if (name === "myreports") renderMyReports();
   if (name === "admin") renderAdmin();
 }
 
 async function loadUser() {
-  state.user = await api(`/api/user/${tgUser.id}?name=${encodeURIComponent(tgUser.first_name || "User")}`);
+  const params = new URLSearchParams({ name: tgUser.first_name || "User" });
+  if (tgUser.username) params.set("username", tgUser.username);
+  state.user = await api(`/api/user/${tgUser.id}?${params.toString()}`);
   renderDashboard();
 }
 
